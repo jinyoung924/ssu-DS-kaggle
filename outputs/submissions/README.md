@@ -17,9 +17,15 @@
 | 08 | `1128_08_rerank_v2_ensemble_binary_lambdarank.csv` | 06과 07의 점수 평균 | 0.07799 | – | `1128-034448_rerank_ens_2runs` |
 | 09 | `1128_09_blend_cease_artifact.csv` | CEASE-A blend: Artifact를 CEASE의 Gram에 결합. 재정렬 없음 | 0.07273 | – | `1128-045008_blend_blend_cease_artifact` |
 | 10 | `1128_10_rerank_v3_binary.csv` | 재정렬 v3: 09의 후보 top-100을 LightGBM으로 재정렬. binary, 오답 행 모두 | 0.07804 | – | `1128-050944_rerank2_N100` |
-| 11 | `1128_11_rerank_v3_lambdarank.csv` | 10의 학습 목표를 lambdarank로 | 0.07829 (3개 평균 0.07757) | **0.07946** | `1128-053233_rerank2_N100` |
+| 11 | `1128_11_rerank_v3_lambdarank.csv` | 10의 학습 목표를 lambdarank로 | 0.07829 (3개 평균 0.07757) | 0.07946 | `1128-053233_rerank2_N100` |
 | 12 | `1128_12_rerank_v3_ensemble_binary_lambdarank.csv` | 10과 11의 점수 평균 | 0.07812 | – | `1128-053445_rerank_ens_2runs` |
-| 13 | `1128_13_rerank_v3_lambdarank_16splits_3bags.csv` | **현재 최고.** 11 + 학습 split 16개 + 유저 묶음 나누기 3번 평균 | 0.07872 (3개 평균 0.07822) | 예상 약 0.080 | `1128-120025_rerank2_N100` |
+| 13 | `1128_13_rerank_v3_lambdarank_16splits_3bags.csv` | 11 + 학습 split 16개 + 유저 묶음 나누기 3번 평균 | 0.07872 (3개 평균 0.07822) | 예상 약 0.080 | `1128-120025_rerank2_N100` |
+| 14 | `1129_14_rerank_v3_lambdarank_9splits_3bags.csv` | 11 + 유저 묶음 나누기 3번 평균 (학습 split은 11과 같은 9개). 16GB RAM PC에서 재현 (`docs/개선안_03.md` 3장) | 0.07896 | 예상 약 0.080 | `1129-025006_rerank2_N100` |
+| 15 | `1129_15_rerank_v3_lambdarank_9splits_3bags_review.csv` | 14 + 리뷰 본문 feature 4개 (`--extra rv`: 리뷰 TF-IDF 아이템 유사도 합·최대·개수, 유저가 쓴 리뷰와 아이템 리뷰의 코사인). 14와 짝지은 비교: seed 42 +0.00114 (z 2.26), 평가 split 3개 평균 +0.00139 (z 4.47) (`docs/개선안_03.md` 2-4) | 0.08009 | 예상 약 0.081 | `1129-035320_rerank2_N100` |
+| 16 | `1129_16_rerank_v3_lambdarank_9splits_5bags_review.csv` | 15를 유저 묶음 나누기 5번 평균으로 (bag 0~2는 15와 같음). 15와 짝지은 비교: seed 42 +0.00024 (z 0.87, 잡음 범위지만 같은 모델의 평균만 늘린 것) (`docs/개선안_03.md` 6장) | 0.08033 | 0.08056 | `1129-061243_rerank2_N100` |
+| 17 | `1129_17_rerank_v4_lambdarank_9splits_5bags_review_minleaf3000.csv` | 재정렬 v4: 16의 후보 생성기(CEASE-A)에 리뷰 본문 유사도를 더하고, LightGBM leaf당 최소 행 수를 1000 → 3000으로. 나머지는 16과 같음. 16의 설정 대비 평가 split 3개 평균 +0.00094 (z 2.96, 세 split 모두 상승, 1 bag). 16과 짝지은 비교: seed 42 +0.00069 (z 1.47). 16과 유저당 추천 20개 중 평균 17.6개가 같다 (`docs/개선안_03.md` 8·10장) | **0.08101** | **0.08144** | `1129-130221_rerank2_N100` |
+| 18 | `1129_18_rerank_v4_lambdarank_9splits_10bags_review_minleaf3000.csv` | 17을 유저 묶음 나누기 10번 평균으로. 17(bag 0~4)과 같은 설정을 `--seed 5`로 돌린 run(bag 5~9, `1129-165816_rerank2_N100`, 단독 0.08101)과 점수 평균 (`rerank_ens --avg score`). 17과 짝지은 비교: seed 42 −0.00004 (z −0.17). 17과 유저당 추천 20개 중 평균 19.3개가 같다 → 17과 사실상 같은 파일 (`docs/개선안_03.md` 11장) | 0.08097 | – | `1129-182004_rerank_ens_2runs` |
+| 19 | `1129_19_rerank_v4_lambdarank_9splits_5bags_review_minleaf3000_newsig.csv` | **최종 제출 (현재 최고).** 17 + 새 신호 4묶음 (`--extra tk,pl,mf,nbs`: 시간대 인기도, 파일 위치 넓은 범위 인기도, PureSVD 잠재요인, 파일 이웃 좌우 구분). 17의 설정 대비 평가 split 3개 평균 +0.00083 (z 2.43, 세 split 모두 상승, 1 bag). 17과 짝지은 비교: seed 42 +0.00141 (z 2.74). 17과 유저당 추천 20개 중 평균 16.7개가 같다. LB는 17보다 +0.00187 (`docs/개선안_03.md` 12장) | **0.08243** | **0.08331** | `1129-200427_rerank2_N100` |
 
 - LB가 "–"인 파일은 `experiments.csv`에 LB 기록이 없다 (제출하지 않았거나, 제출했지만 기록하지 않음).
 - 로컬 점수는 대부분 seed 42 split 하나에서 잰 값이다. 이 경우 0.001 안팎의 차이는 잡음이라 단순 비교하면 안 된다 (`docs/개선 계획_02.md` 1-2). 11과 13은 평가 split 3개의 평균도 함께 적었다.

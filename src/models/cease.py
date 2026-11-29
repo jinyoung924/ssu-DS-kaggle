@@ -17,13 +17,15 @@ from .timeaware import EASETime
 
 
 class CEASE(EASETime):
-    """pos_gamma > 0이면 Ordering Artifact도 Gram에 더한다: G += pos_gamma * (파일 위치 구간 동시등장 Gram)."""
+    """pos_gamma > 0이면 Ordering Artifact도 Gram에 더한다: G += pos_gamma * (파일 위치 구간 동시등장 Gram).
+    rev_alpha > 0이면 리뷰 텍스트 유사도도 더한다: G += rev_alpha * S_review (split train의 리뷰만 사용)."""
 
     def __init__(self, reg=500.0, tau_days=365.0, reg_pop=0.0, user_pow=0.0, alpha=5.0, text_k=50, field="text",
-                 beta=0.0, pos_gamma=0.0, pos_bin=25):
+                 beta=0.0, pos_gamma=0.0, pos_bin=25, rev_alpha=0.0, rev_k=50):
         super().__init__(reg=reg, tau_days=tau_days, reg_pop=reg_pop, user_pow=user_pow)
         self.alpha, self.text_k, self.field, self.beta = alpha, text_k, field, beta
         self.pos_gamma, self.pos_bin = pos_gamma, pos_bin
+        self.rev_alpha, self.rev_k = rev_alpha, rev_k  # 리뷰 텍스트 유사도 (개선안_03 2장)
 
     def _fit(self, X, eval_fn=None):
         n = X.shape[1]
@@ -34,6 +36,12 @@ class CEASE(EASETime):
             S = TextSim(source="tfidf", field=self.field, k=self.text_k).fit(X, ctx=self.ctx).S
             S = ((S + S.T) * 0.5).tocoo()
             G[S.row, S.col] += self.alpha * S.data
+        if self.rev_alpha:
+            from .reviewsim import ReviewSim
+
+            S = ReviewSim(k=self.rev_k).fit(X, ctx=self.ctx).S
+            S = ((S + S.T) * 0.5).tocoo()
+            G[S.row, S.col] += self.rev_alpha * S.data
         if self.beta:
             codes, _ = pd.factorize(pd.Series(features.item_attr(self.ctx["enc"], "store")).replace("", np.nan))
             for g in pd.Series(np.arange(n))[codes >= 0].groupby(codes[codes >= 0]):

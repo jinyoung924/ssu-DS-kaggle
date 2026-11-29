@@ -7,6 +7,7 @@ from .itemknn import ItemKNN
 from .popular import Popular
 from .poscooc import PositionCooc
 from .precomputed import PrecomputedEmb
+from .reviewsim import ReviewSim
 from .rp3beta import RP3beta
 from .textsim import TextSim
 from .timeaware import AliveWindow, EASETime
@@ -20,6 +21,7 @@ MODELS = {
     "poscooc": PositionCooc,         # Ordering Artifact 기반 아이템 유사도
     "affinity": Affinity,            # 브랜드/카테고리 선호
     "textsim": TextSim,              # 상품 텍스트 유사도
+    "reviewsim": ReviewSim,          # 리뷰 텍스트 유사도 (개선안_03)
     "alive": AliveWindow,            # 유저 활동 기간 안에 팔린 아이템
     "easetime": EASETime,            # 시간 감쇠 EASE
     "cease": CEASE,                  # 콘텐츠(텍스트/브랜드)를 Gram에 더한 시간 감쇠 EASE

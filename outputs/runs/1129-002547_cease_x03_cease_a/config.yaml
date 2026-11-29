@@ -1,0 +1,17 @@
+split:
+  mode: random
+  ratio: 0.1
+  min_items: 3
+  seed: 42
+eval:
+  k: 20
+  test_users_only: true
+params:
+  reg: 250.0
+  tau_days: 365
+  reg_pop: 0.3
+  alpha: 5.0
+  beta: 3.0
+  pos_gamma: 0.05
+  pos_bin: 12
+model: cease

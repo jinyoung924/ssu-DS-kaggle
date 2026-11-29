@@ -32,9 +32,10 @@ class EASE(Recommender):
         G[np.diag_indices_from(G)] += self.reg + self.reg_pop * diag
         P = np.linalg.inv(G)
         del G
-        B = P / (-np.diag(P))
-        B[np.diag_indices_from(B)] = 0.0
-        return B.astype(np.float32)
+        # P / (-diag(P))를 제자리에서 계산 (결과는 같고, item^2 크기 복사본 2개를 만들지 않는다: 16GB RAM 대응)
+        P /= -np.diag(P).copy()
+        P[np.diag_indices_from(P)] = 0.0
+        return P if P.dtype == np.float32 else P.astype(np.float32)
 
     def score(self, users, X):
         s = np.full((len(users), X.shape[1]), -np.inf, dtype=np.float32)
