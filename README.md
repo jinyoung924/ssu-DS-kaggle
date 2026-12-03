@@ -3,18 +3,22 @@
 Kaggle: https://www.kaggle.com/competitions/ssu-data-science-amazon-top-k-recommendation
 Task: test user마다 top-20 item 추천 / Metric: Recall@20 / 하루 제출 5회
 
-## 이어서 하기 (11-30 기준, 실험 종료)
+## 이어서 하기 (12-03 기준)
 
 - **보고서용 정리**: [docs/보고서용_정리.md](docs/보고서용_정리.md). 무엇을 했고 무엇이 효과가 있었는지, 점수 변화, 효과가 없었던 시도, 재현 방법을 한 문서에 모았다.
-- **최종 제출 (현재 최고)**: `outputs/submissions/1129_19_rerank_v4_lambdarank_9splits_5bags_review_minleaf3000_newsig.csv` (`configs/rerank_v4.yaml` + `--extra rv,tk,pl,mf,nbs`), **LB 0.08331**
+- **최종 제출 (현재 최고, #20)**: `outputs/submissions/1203_20_rerank_v5_cand200_5bags.csv` (`scripts/v5/`), **LB 0.08507**
+  - 방법: 후보를 100개에서 200개로 늘리고, 1차 LightGBM으로 80개를 고른 뒤 2차 LightGBM으로 20개를 고른다. 새 feature는 iALS, 연결된 구매 시점의 판매 밀도, 후보끼리의 경쟁, 구매자 성향이다.
+  - 점수: 같은 시험(split 8개, 유저 4묶음, 1번 학습)에서 #19 방식 0.08075 → 0.08209 (8개 모두 상승), 5번 평균 0.08256. LB는 #19보다 +0.00176.
+  - 재현: `bash scripts/v5/run.sh`. 근거: [docs/개선안_03.md](docs/개선안_03.md) 14장.
+- **이전 최고 (#19)**: `outputs/submissions/1129_19_rerank_v4_lambdarank_9splits_5bags_review_minleaf3000_newsig.csv` (`configs/rerank_v4.yaml` + `--extra rv,tk,pl,mf,nbs`), **LB 0.08331**
   - 방법: #17에 새 신호 4묶음을 더했다. 시간대 인기도(`tk`), 파일 위치 넓은 범위 인기도(`pl`), PureSVD 잠재요인(`mf`), 파일 이웃 좌우 구분(`nbs`).
   - 점수: 로컬 seed 42 0.08243 (#17 대비 +0.00141, z 2.74), LB 0.08331 (#17 대비 +0.00187). 평가 split 3개 평균으로는 #17의 설정 대비 +0.00083 (z 2.43, 세 split 모두 상승).
   - 재현 명령과 근거: [docs/개선안_03.md](docs/개선안_03.md) 12장.
-- **이전 최고**: `outputs/submissions/1129_17_rerank_v4_lambdarank_9splits_5bags_review_minleaf3000.csv` (`configs/rerank_v4.yaml`), LB 0.08144
+- **그 전 최고 (#17)**: `outputs/submissions/1129_17_rerank_v4_lambdarank_9splits_5bags_review_minleaf3000.csv` (`configs/rerank_v4.yaml`), LB 0.08144
   - 방법: #16에서 두 가지를 바꿨다. 후보 생성기(CEASE-A)에 리뷰 본문 유사도를 더했고(v4), LightGBM leaf당 최소 행 수를 1000 → 3000으로 올렸다.
   - 점수: 로컬 seed 42 0.08101 (#16 대비 +0.00069), LB 0.08144 (#16 대비 +0.00088). 평가 split 3개 평균으로는 #16의 설정 대비 +0.00094 (z 2.96, 세 split 모두 상승).
   - 재현 명령과 근거: [docs/개선안_03.md](docs/개선안_03.md) 8·10장.
-- **그 전 최고**: `outputs/submissions/1129_16_rerank_v3_lambdarank_9splits_5bags_review.csv`, LB 0.08056 (그 전 최고인 11번 파일 0.07946보다 +0.0011)
+- **더 이전 (#16)**: `outputs/submissions/1129_16_rerank_v3_lambdarank_9splits_5bags_review.csv`, LB 0.08056 (그 전 최고인 11번 파일 0.07946보다 +0.0011)
   - 방법: CEASE-A blend 후보 top-100 → LightGBM lambdarank 재정렬 + **리뷰 본문 feature 4개** (`--extra rv`), 학습 split 9개, 유저 묶음 나누기 5번 평균. 리뷰 feature는 평가 split 3개 평균 +0.00139 (z 4.47)로 채택 기준을 넘었다.
   - 재현 명령과 근거: [docs/개선안_03.md](docs/개선안_03.md) 2·3·6장. 전체 제출 기록: [outputs/submissions/README.md](outputs/submissions/README.md)
 - **읽는 순서**: [11-27_exp.md](11-27_exp.md)(blend, Ordering Artifact) → [docs/개선안_01.md](docs/개선안_01.md)(재정렬 도입, 유저 누출 문제) → [docs/개선 계획_02.md](docs/개선%20계획_02.md)(평가 강화, 재현 명령) → [docs/개선안_03.md](docs/개선안_03.md)(데이터 생성 규칙, 리뷰 본문, 현재 최고)
@@ -27,7 +31,7 @@ Task: test user마다 top-20 item 추천 / Metric: Recall@20 / 하루 제출 5�
   - 새 변경은 `--eval-seeds 42 1 2 --compare <기준 run id>`로 평가한다. z ≥ 2이면서 세 split 모두 같은 방향일 때만 채택한다. seed 42 하나만 보면 0.001 안팎의 차이는 잡음이다.
   - 서로 다른 모델을 가중치로 섞는 앙상블은 하지 않는다. 가중치를 로컬 정답에 맞추는 것 자체가 과적합이다.
   - 재정렬은 유저 단위로 학습과 평가를 나눈다(`--folds`). 같은 유저로 학습하면 정답 쌍을 외워 점수가 0.084까지 부풀려진다 (`docs/개선안_01.md` 4-1).
-- **다음 후보** (실험은 11-29에 마쳤다): 상품 이미지 임베딩 (`kaggle/image_embed_gpu.py`, `docs/개선안_03.md` 12-6). 목표 LB 0.085까지 약 0.0017이 남았다 (현재 LB 0.08331). 지금 재정렬이 놓치는 신호를 분석으로 먼저 확인하고, 그 뒤에 feature를 만드는 순서를 권한다.
+- **다음 후보**: 상품 이미지 임베딩 (`kaggle/image_embed_gpu.py`, `docs/개선안_03.md` 12-6). 목표 LB 0.085는 #20(0.08507)으로 넘었다. 지금 재정렬이 놓치는 신호를 분석으로 먼저 확인하고, 그 뒤에 feature를 만드는 순서를 권한다.
 - **대회 규칙**: 원본 Amazon Reviews 데이터를 내려받아 test 정답을 찾는 것은 금지다. 대회 데이터는 재배포할 수 없어 `data/`는 git에 올리지 않는다.
 
 ## Setup
@@ -96,7 +100,7 @@ split을 바꾸면 이전 run과 점수를 직접 비교할 수 없으니 note�
 | `blend_noartifact.yaml` | Artifact 없는 최고 blend (보고서 비교용) |
 | `blend_cease_artifact.yaml` | CEASE-A 중심 blend (valid 0.0727) |
 | `rerank_v3.yaml` | CEASE-A blend 후보 top-100 → LightGBM 재정렬. `--extra rv`(리뷰 본문 feature)와 함께 쓴다. seed 42 0.08033 (5번 평균), LB 0.08056. `scripts/rerank2.py`로 실행 |
-| `rerank_v4.yaml` | **현재 최고**: v3의 CEASE-A Gram에 리뷰 본문 유사도를 더한 후보 (`rev_alpha` 10). `--extra rv,tk,pl,mf,nbs --min-leaf 3000`과 함께 쓴다. seed 42 0.08243, LB 0.08331 (#19, 5번 평균). `--extra rv`만 쓰면 #17 (0.08101, LB 0.08144) |
+| `rerank_v4.yaml` | #17~#19의 설정이고, #20(`scripts/v5/`)도 이 후보 모델을 쓴다. v3의 CEASE-A Gram에 리뷰 본문 유사도를 더한 후보 (`rev_alpha` 10). `--extra rv,tk,pl,mf,nbs --min-leaf 3000`과 함께 쓴다. seed 42 0.08243, LB 0.08331 (#19, 5번 평균). `--extra rv`만 쓰면 #17 (0.08101, LB 0.08144) |
 
 재정렬은 split 여러 개로 학습하고, 유저를 묶음으로 나눠 평가·제출 유저를 학습에서 빼야 한다 (같은 유저로 학습하면 정답 쌍을 외워 점수가 부풀려짐). 실행 순서와 근거는 `docs/개선안_01.md` 5-2장, 현재 최고 설정과 재현 명령은 `docs/개선안_03.md` 6장.
 
